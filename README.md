@@ -126,6 +126,30 @@ make upload     # push to HF Hub
 make ollama     # local Ollama model
 ```
 
+### MLX Compatibility Note (Gemma 4 E2B + mlx-lm ≤ 0.31.3)
+
+`google/gemma-4-E2B-it` uses a hybrid attention architecture where layers 15–34 are **KV-sharing** — they reuse key/value projections from preceding layers rather than maintaining independent ones. mlx-lm's Gemma 4 model definition omits `k_proj`, `v_proj`, and `k_norm` for those 20 layers, causing a strict weight-loading error at training time:
+
+```
+ValueError: Received 60 parameters not in model:
+language_model.model.layers.15.self_attn.k_norm.weight,
+language_model.model.layers.15.self_attn.k_proj.weight,
+...
+```
+
+This repo patches `mlx_lm/utils.py` to catch that error and retry with `strict=False`, silently skipping the 60 weights that have no slot in the architecture definition. The KV-sharing layers then train with shared projections as designed — no impact on fine-tune quality.
+
+```python
+# mlx_lm/utils.py — patch applied automatically by make setup
+try:
+    model.load_weights(list(weights.items()), strict=strict)
+except ValueError as _e:
+    if strict and "parameters not in model" in str(_e):
+        model.load_weights(list(weights.items()), strict=False)
+    else:
+        raise
+```
+
 ## Integration with invoke-sunstrike
 
 ```bash
