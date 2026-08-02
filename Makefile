@@ -102,6 +102,9 @@ upload:
 		"$(Q4_GGUF)" \
 		thousands-eye-Q4_K_M.gguf \
 		--commit-message "Upload Q4_K_M GGUF"
+	$(ACTIVATE) && hf upload "$(HF_USERNAME)/$(REPO_NAME)" \
+		README.md README.md \
+		--commit-message "Add model card"
 	@echo "✓ Uploaded to: https://huggingface.co/$(HF_USERNAME)/$(REPO_NAME)"
 
 ## Upload fused HF safetensors model to Hugging Face Hub (required for vLLM / Transformers)
