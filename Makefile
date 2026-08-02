@@ -97,33 +97,37 @@ quantize: fuse
 upload:
 	@if [ ! -f "$(Q4_GGUF)" ]; then echo "ERROR: $(Q4_GGUF) not found — run 'make quantize' first"; exit 1; fi
 	$(ACTIVATE) && hf auth whoami || (echo "ERROR: Not logged in — run 'hf auth login'"; exit 1)
-	$(ACTIVATE) && hf upload "$(HF_USERNAME)/$(REPO_NAME)" \
+	@echo "Uploading $(Q4_GGUF) → $(HF_USERNAME)/$(REPO_NAME) ..."
+	$(ACTIVATE) && PYTHONUNBUFFERED=1 TQDM_MININTERVAL=0.1 hf upload "$(HF_USERNAME)/$(REPO_NAME)" \
 		"$(Q4_GGUF)" \
-		thousands-eye-Q4_K_M.gguf
-	@echo "Uploaded to: https://huggingface.co/$(HF_USERNAME)/$(REPO_NAME)"
+		thousands-eye-Q4_K_M.gguf \
+		--commit-message "Upload Q4_K_M GGUF"
+	@echo "✓ Uploaded to: https://huggingface.co/$(HF_USERNAME)/$(REPO_NAME)"
 
 ## Upload fused HF safetensors model to Hugging Face Hub (required for vLLM / Transformers)
 upload-hf:
 	@if [ ! -d "$(HF_OUTPUT)" ]; then echo "ERROR: $(HF_OUTPUT) not found — run 'make fuse' first"; exit 1; fi
 	$(ACTIVATE) && hf auth whoami || (echo "ERROR: Not logged in — run 'hf auth login'"; exit 1)
-	$(ACTIVATE) && hf upload "$(HF_USERNAME)/$(REPO_NAME_HF)" \
+	@echo "Uploading $(HF_OUTPUT)/ → $(HF_USERNAME)/$(REPO_NAME_HF) ..."
+	$(ACTIVATE) && PYTHONUNBUFFERED=1 TQDM_MININTERVAL=0.1 hf upload "$(HF_USERNAME)/$(REPO_NAME_HF)" \
 		"$(HF_OUTPUT)" \
 		. \
-		--repo-type model
-	@echo "Uploaded to: https://huggingface.co/$(HF_USERNAME)/$(REPO_NAME_HF)"
+		--repo-type model \
+		--commit-message "Upload fused safetensors model"
+	@echo "✓ Uploaded to: https://huggingface.co/$(HF_USERNAME)/$(REPO_NAME_HF)"
 
 ## Upload train/valid JSONL splits to the Hugging Face dataset repo
 upload-dataset:
 	@if [ ! -f "$(DATA_DIR)/train.jsonl" ]; then echo "ERROR: $(DATA_DIR)/train.jsonl not found"; exit 1; fi
 	@if [ ! -f "$(DATA_DIR)/valid.jsonl" ]; then echo "ERROR: $(DATA_DIR)/valid.jsonl not found"; exit 1; fi
-	$(ACTIVATE) && unset ALL_PROXY all_proxy HTTPS_PROXY HTTP_PROXY https_proxy http_proxy && \
-		hf auth whoami || (echo "ERROR: Not logged in — run 'hf auth login'"; exit 1)
-	$(ACTIVATE) && unset ALL_PROXY all_proxy HTTPS_PROXY HTTP_PROXY https_proxy http_proxy && \
-		hf upload "$(HF_USERNAME)/$(DATASET_REPO)" \
+	$(ACTIVATE) && hf auth whoami || (echo "ERROR: Not logged in — run 'hf auth login'"; exit 1)
+	@echo "Uploading $(DATA_DIR)/ → $(HF_USERNAME)/$(DATASET_REPO) ..."
+	$(ACTIVATE) && PYTHONUNBUFFERED=1 TQDM_MININTERVAL=0.1 hf upload "$(HF_USERNAME)/$(DATASET_REPO)" \
 		"$(DATA_DIR)" \
 		. \
-		--repo-type dataset
-	@echo "Uploaded to: https://huggingface.co/datasets/$(HF_USERNAME)/$(DATASET_REPO)"
+		--repo-type dataset \
+		--commit-message "Upload training dataset"
+	@echo "✓ Uploaded to: https://huggingface.co/datasets/$(HF_USERNAME)/$(DATASET_REPO)"
 
 ## Create and run the Ollama model from Modelfile
 ollama:

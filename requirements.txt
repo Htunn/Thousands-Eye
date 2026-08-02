@@ -1,6 +1,9 @@
 # MLX Framework for Apple Silicon Fine-Tuning
 mlx-lm[train]>=0.18.0
 
+# PyTorch — required by llama.cpp convert_hf_to_gguf.py
+torch>=2.0.0
+
 # Hugging Face Integration
 huggingface_hub>=0.24.0
 transformers>=4.44.0
